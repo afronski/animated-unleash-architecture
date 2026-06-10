@@ -28,6 +28,19 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
+      # Replace the placeholders in index.html with the real Unleash Frontend
+      # API URL (repository variable) and token (repository secret). Skipped
+      # when no URL is configured, leaving the page fully bootstrapped/offline.
+      # Values are passed via env and substituted with perl so URL slashes and
+      # token special characters need no escaping.
+      - name: Inject Unleash configuration
+        if: ${{ vars.UNLEASH_API_URL != '' }}
+        env:
+          UNLEASH_API_URL: ${{ vars.UNLEASH_API_URL }}
+          UNLEASH_API_TOKEN: ${{ secrets.UNLEASH_API_TOKEN }}
+        run: |
+          perl -pi -e 's/\Q__UNLEASH_API_URL__\E/$ENV{UNLEASH_API_URL}/g; s/\Q__UNLEASH_API_TOKEN__\E/$ENV{UNLEASH_API_TOKEN}/g' public/index.html
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

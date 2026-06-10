@@ -183,50 +183,6 @@
       color: var(--accent-deep);
     }
 
-    /* ------------------------------------------------------------------
-       DOCS
-       ------------------------------------------------------------------ */
-    section.docs {
-      max-width: 1480px;
-      margin: 0 auto;
-      padding: 12px 40px 60px;
-    }
-    section.docs h2 {
-      font-size: 22px;
-      font-weight: 800;
-      margin: 24px 0 6px;
-    }
-    section.docs h3 {
-      font-size: 16px;
-      font-weight: 800;
-      margin: 18px 0 4px;
-      color: var(--accent-deep);
-    }
-    section.docs p {
-      color: var(--text-muted);
-      line-height: 1.55;
-      font-size: 14px;
-      max-width: 800px;
-    }
-    section.docs pre {
-      background: #1A4049;
-      color: #EDEBFF;
-      padding: 14px 18px;
-      border-radius: 10px;
-      overflow-x: auto;
-      font-family: 'JetBrains Mono', ui-monospace, monospace;
-      font-size: 12.5px;
-      line-height: 1.6;
-    }
-    section.docs code.inline {
-      font-family: 'JetBrains Mono', ui-monospace, monospace;
-      font-size: 13px;
-      background: var(--lavender);
-      color: var(--accent-deep);
-      padding: 1px 6px;
-      border-radius: 4px;
-    }
-
     footer.page-footer {
       border-top: 1px solid var(--muted);
       padding: 16px 40px;
@@ -313,9 +269,9 @@
 
 <header class="page-header">
   <h1>Unleash Architecture — Interactive Diagram</h1>
-  <p>Hover any component to zoom. Click to select. Every animation is now an
+  <p>Hover any component to zoom. Click to select. Every animation is an
      <strong>Unleash feature flag</strong> — open the Developer Toolbar in the
-     bottom-left corner to flip them, with zero network calls.</p>
+     bottom-left corner to flip them and watch which flags are enabled.</p>
 </header>
 
 <main class="stage">
@@ -776,142 +732,10 @@
   </section>
 </main>
 
-<!-- =====================================================================
-     DOCS
-     ===================================================================== -->
-<section class="docs">
-  <h2>Driven by Unleash feature flags</h2>
-  <p>
-    Every animation knob is now an <a href="https://docs.getunleash.io/sdks/javascript-browser">Unleash</a>
-    feature flag. The page loads the <strong>JavaScript browser SDK</strong> and the
-    <strong>Developer Toolbar</strong> straight from a CDN as ES modules — no bundler, no build step:
-  </p>
-  <pre>import { UnleashClient } from 'https://esm.sh/unleash-proxy-client@3.8.0';
-import { initUnleashToolbar } from 'https://esm.sh/@unleash/toolbar@1.0.0';</pre>
-
-  <h3>Bootstrapped — zero network calls</h3>
-  <p>
-    The client is <a href="https://docs.getunleash.io/sdks/javascript-browser#bootstrap">bootstrapped</a>
-    with the full flag set, and we never call <code class="inline">start()</code> — the only thing that
-    would reach out to a server. Flags resolve synchronously from the embedded bootstrap, and the
-    <a href="https://www.npmjs.com/package/@unleash/toolbar">toolbar</a> applies overrides in
-    <code class="inline">localStorage</code>. Flipping a flag re-renders the diagram instantly, fully offline.
-  </p>
-  <pre>const client = initUnleashToolbar(
-  new UnleashClient({
-    url: 'http://localhost/unleash-unused',  // never requested
-    clientKey: 'bootstrap-only',
-    appName: 'unleash-architecture-diagram',
-    bootstrap: BOOTSTRAP,        // [{ name, enabled, variant }, ...]
-    bootstrapOverride: true,
-    disableRefresh: true,
-    disableMetrics: true,
-  }),
-  { position: 'bottom-left', storageMode: 'local', initiallyVisible: false }
-);
-// no client.start()  ->  no network. client.on('update', applyFlags);</pre>
-
-  <h3>The flags</h3>
-  <p>
-    Booleans cover the original controls; one variant flag paces the animation. Flip them in the
-    toolbar tucked into the <strong>bottom-left corner</strong>:
-  </p>
-  <pre>diagram.focus-{client-api,frontend-api,admin-api,user-input}   // highlight a flow
-diagram.walk-wires / diagram.pulse-wires                       // animate every wire
-diagram.packets-{client-api,frontend-api,admin-api,user-input} // looping packet streams
-diagram.spotlight-{unleash-api,unleash-edge,admin-ui,backend-sdks}
-diagram.animation-speed   // variant flag — keys: slow | normal | fast</pre>
-  <p>
-    The panel on the left is a read-only mirror of flag state — the toolbar is the single control
-    surface. <code class="inline">window.unleash</code> exposes the client for devtools.
-  </p>
-
-  <h2>How to use this diagram</h2>
-  <p>
-    The diagram is plain SVG with semantic <code class="inline">class</code> and
-    <code class="inline">data-*</code> attributes on every component and wire.
-    Animations are driven entirely by toggling CSS classes — except for traveling
-    packets, which use the browser's Web Animations API for full play/pause/seek control.
-  </p>
-
-  <h3>1. Embed it</h3>
-  <p>Drop the contents of <code class="inline">diagram.svg</code> inline into your HTML (don't use <code class="inline">&lt;img&gt;</code> — that sandboxes the SVG and blocks CSS/JS from reaching its nodes):</p>
-  <pre>&lt;link href="https://fonts.googleapis.com/css2?family=Sen:wght@400;700;800&amp;display=swap" rel="stylesheet"&gt;
-&lt;!-- paste the entire &lt;svg&gt;...&lt;/svg&gt; from diagram.svg here --&gt;</pre>
-
-  <h3>2. Call the API</h3>
-  <pre>diagram.focus('client-api');     // dim everything except the CLIENT API flow
-diagram.clearFocus();
-diagram.walk('frontend-api');    // marching-ants on every FRONTEND API wire
-diagram.pulseWires('admin-api'); // pulse opacity + stroke on those wires
-diagram.pulse('unleash-api');    // glow the Unleash API cloud
-diagram.sendPacket('client-api', { duration: 1500, loop: false });
-diagram.select('backend-sdks');  // toggle the .selected class on a component
-diagram.stopAll();               // halt every animation and remove packets</pre>
-
-  <h3>3. What WAAPI is (the packet engine uses it)</h3>
-  <p>
-    <strong>WAAPI = Web Animations API.</strong> Every DOM element has an
-    <code class="inline">.animate()</code> method that returns an
-    <code class="inline">Animation</code> object. It's browser-native, no library,
-    and supported everywhere.
-  </p>
-  <pre>const anim = packetEl.animate(
-  [{ offsetDistance: '0%' }, { offsetDistance: '100%' }],
-  { duration: 1800, iterations: Infinity, easing: 'linear' }
-);
-anim.pause();                       // freeze in place
-anim.play();                        // resume
-anim.reverse();                     // flip direction
-anim.currentTime = 900;             // scrub to half-way (in ms)
-await anim.finished;                // resolves when one-shot completes
-anim.cancel();                      // stop and remove</pre>
-  <p>
-    The packet is a <code class="inline">&lt;circle&gt;</code> whose
-    <code class="inline">offset-path</code> CSS property is set to the wire's
-    path data (copied from the wire's <code class="inline">data-d</code> attribute).
-    Animating <code class="inline">offsetDistance</code> from 0% → 100% moves
-    the circle along that path.
-  </p>
-
-  <h3>4. Animation classes you can toggle directly</h3>
-  <pre>// On any &lt;path class="wire"&gt;:
-wire.classList.toggle('walking');   // marching-ants stroke
-wire.classList.toggle('pulsing');   // stroke-width + opacity pulse
-
-// On the root &lt;svg class="diagram"&gt;:
-svg.classList.add('focus-client-api');     // dim non-client wires/components
-svg.classList.add('focus-frontend-api');
-svg.classList.add('focus-admin-api');
-svg.classList.add('focus-user-input');
-svg.classList.remove(...);                 // clear
-
-// On any &lt;g class="component"&gt;:
-g.classList.toggle('selected');     // ring highlight
-g.classList.toggle('pulsing');      // glow</pre>
-
-  <h3>5. Adding a new wire</h3>
-  <p>Add a <code class="inline">&lt;path&gt;</code> inside <code class="inline">.layer-wires</code>. The required attributes:</p>
-  <pre>&lt;path class="wire"
-      data-role="my-flow"
-      data-from="source-id"
-      data-to="target-id"
-      data-d="M100 100 L300 200"
-      d="M100 100 L300 200"
-      pathLength="1"
-      marker-end="url(#arrow)" /&gt;</pre>
-  <p>
-    <code class="inline">pathLength="1"</code> normalizes the path for marching-ants math.
-    <code class="inline">data-d</code> mirrors <code class="inline">d</code> so the packet engine
-    can copy it into <code class="inline">offset-path</code> without re-serializing.
-    Mark components related to this flow with
-    <code class="inline">data-related="my-flow"</code> so focus dimming works.
-  </p>
-</section>
-
 <footer class="page-footer">
   Sen typeface by Bonjour Type, served from Google Fonts. Brand colors verified from the official
-  Unleash brand guidelines. SVG is self-contained — drop <code style="background:none">diagram.svg</code> into any project.
+  Unleash brand guidelines. See the <a href="https://github.com/afronski/animated-unleash-architecture">README</a>
+  for usage, the feature-flag list, and how to embed <code style="background:none">diagram.svg</code> in your own project.
 </footer>
 
 <script>
@@ -1162,6 +986,23 @@ import { initUnleashToolbar } from 'https://esm.sh/@unleash/toolbar@1.0.0';
 const D = window.diagram;
 
 /* --------------------------------------------------------------------
+ * Unleash Frontend API configuration — build-time injected.
+ *
+ * These two placeholders are left untouched for local development: the
+ * page then runs fully BOOTSTRAPPED and offline (no start(), no network),
+ * exactly as before. The GitHub Actions deploy replaces them with the
+ * repository variable (URL) and secret (token) so the published page talks
+ * to a real Unleash Frontend API and renders live flag state.
+ *
+ * Detection: if a placeholder still starts with "__", treat it as unset.
+ * ------------------------------------------------------------------ */
+const UNLEASH_API_URL   = '__UNLEASH_API_URL__';
+const UNLEASH_API_TOKEN = '__UNLEASH_API_TOKEN__';
+
+const placeholder = (v) => !v || v.startsWith('__');
+const hasRemoteConfig = !placeholder(UNLEASH_API_URL) && !placeholder(UNLEASH_API_TOKEN);
+
+/* --------------------------------------------------------------------
  * Flag registry — every former "knob" is now a flag.
  * Booleans map cleanly onto the toolbar's on/off toggles; a single
  * variant flag (animation-speed) demonstrates getVariant() + bootstrap
@@ -1225,24 +1066,30 @@ BOOTSTRAP.push({
 
 /* --------------------------------------------------------------------
  * Client init. Bootstrap is applied synchronously in the constructor, so
- * isEnabled()/getVariant() work immediately. We deliberately DO NOT call
- * start() (its initial fetch is the only thing that would hit the network).
- * The toolbar wraps the client and applies overrides locally.
+ * isEnabled()/getVariant() work immediately regardless of mode.
+ *
+ *  - Local / no config: url + token are placeholders, start() is never
+ *    called, so there is never a network request — flags resolve from the
+ *    bootstrap and the toolbar's local overrides.
+ *  - Build-injected config: real Frontend API url + token. We call start()
+ *    (below) so live flags are fetched and the diagram reflects them.
+ *
+ * The toolbar wraps the client and applies local overrides in both modes.
  * ------------------------------------------------------------------ */
 const client = initUnleashToolbar(
   new UnleashClient({
-    url: 'http://localhost/unleash-unused',   // never requested (no start())
-    clientKey: 'bootstrap-only',
+    url:       hasRemoteConfig ? UNLEASH_API_URL   : 'http://localhost/unleash-unused',
+    clientKey: hasRemoteConfig ? UNLEASH_API_TOKEN : 'bootstrap-only',
     appName: 'unleash-architecture-diagram',
-    bootstrap: BOOTSTRAP,
+    bootstrap: BOOTSTRAP,        // immediate state; live flags override after fetch
     bootstrapOverride: true,
-    disableRefresh: true,
+    disableRefresh: !hasRemoteConfig,
     disableMetrics: true,
-    refreshInterval: 0,
+    refreshInterval: hasRemoteConfig ? 15 : 0,
   }),
   {
     position: 'bottom-left',   // hidden in the bottom-left corner
-    storageMode: 'local',      // overrides persist locally, no network
+    storageMode: 'local',      // overrides persist locally
     initiallyVisible: false,   // collapsed to a small launcher button
   }
 );
@@ -1335,6 +1182,13 @@ client.on && client.on('ready', applyFlags);
 
 // Apply the bootstrapped state on load (bootstrap is ready synchronously).
 applyFlags();
+
+// With real config, fetch live flags from the Unleash Frontend API. The
+// 'update'/'ready' handlers above re-render the diagram once they arrive.
+// Without config we never start(), so the page stays fully offline.
+if (hasRemoteConfig && typeof client.start === 'function') {
+  client.start();
+}
 
 // Expose for devtools poking.
 window.unleash = client;

@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Unleash Architecture — Interactive Animated Diagram</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Sen font (per Unleash brand) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Sen:wght@400;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+
+  <!-- Unleash Developer Toolbar styles (CDN, no build step) -->
+  <link rel="stylesheet" href="https://esm.sh/@unleash/toolbar@1.0.0/toolbar.css">
+
+  <style>
+    :root {
+      --ink: #1A4049;
+      --accent: #817AFE;
+      --accent-deep: #5A52E0;
+      --lavender: #EDEBFF;
+      --lavender-soft: #F3F1FF;
+      --green: #3DDC97;
+      --coral: #E36B3E;
+      --canvas: #F7F8FA;
+      --muted: #D9DEE3;
+      --text-muted: #5A6F76;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Sen', system-ui, -apple-system, sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header.page-header {
+      padding: 28px 40px 12px;
+      border-bottom: 1px solid var(--muted);
+      background: #FFFFFF;
+    }
+    header.page-header h1 {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+    header.page-header p {
+      margin: 6px 0 0;
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+
+    main.stage {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 24px;
+      padding: 24px 40px;
+      max-width: 1480px;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    /* ------------------------------------------------------------------
+       CONTROL PANEL
+       ------------------------------------------------------------------ */
+    aside.controls {
+      position: sticky;
+      top: 16px;
+      background: #FFFFFF;
+      border: 1px solid var(--muted);
+      border-radius: 14px;
+      padding: 18px 18px 22px;
+      box-shadow: 0 2px 14px rgba(26, 64, 73, 0.06);
+    }
+
+    .controls h2 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--accent-deep);
+    }
+    .controls .group + .group { margin-top: 18px; }
+    .controls .group p.hint {
+      margin: 2px 0 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    button {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--muted);
+      background: #FFFFFF;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background .15s ease, border-color .15s ease,
+                  color .15s ease, transform .12s ease;
+    }
+    button:hover {
+      background: var(--lavender-soft);
+      border-color: var(--accent);
+    }
+    button:active { transform: translateY(1px); }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    button.primary:hover {
+      background: var(--accent-deep);
+      border-color: var(--accent-deep);
+    }
+    button.danger {
+      background: #FFFFFF;
+      border-color: var(--coral);
+      color: var(--coral);
+    }
+    button.danger:hover {
+      background: var(--coral);
+      color: #FFFFFF;
+    }
+    button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    /* ------------------------------------------------------------------
+       DIAGRAM WRAPPER
+       ------------------------------------------------------------------ */
+    section.diagram-wrap {
+      background: #FFFFFF;
+      border: 1px solid var(--muted);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 2px 14px rgba(26, 64, 73, 0.06);
+    }
+    section.diagram-wrap svg.diagram {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* ------------------------------------------------------------------
+       READOUT BAR
+       ------------------------------------------------------------------ */
+    .readout {
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: var(--lavender-soft);
+      border: 1px solid var(--lavender);
+      border-radius: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .readout strong { color: var(--ink); font-weight: 700; }
+    .readout code {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 12px;
+      background: #FFFFFF;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--muted);
+      color: var(--accent-deep);
+    }
+
+    /* ------------------------------------------------------------------
+       DOCS
+       ------------------------------------------------------------------ */
+    section.docs {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 12px 40px 60px;
+    }
+    section.docs h2 {
+      font-size: 22px;
+      font-weight: 800;
+      margin: 24px 0 6px;
+    }
+    section.docs h3 {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 18px 0 4px;
+      color: var(--accent-deep);
+    }
+    section.docs p {
+      color: var(--text-muted);
+      line-height: 1.55;
+      font-size: 14px;
+      max-width: 800px;
+    }
+    section.docs pre {
+      background: #1A4049;
+      color: #EDEBFF;
+      padding: 14px 18px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+    section.docs code.inline {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 13px;
+      background: var(--lavender);
+      color: var(--accent-deep);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    footer.page-footer {
+      border-top: 1px solid var(--muted);
+      padding: 16px 40px;
+      color: var(--text-muted);
+      font-size: 12px;
+      text-align: center;
+      background: #FFFFFF;
+    }
+    footer.page-footer a { color: var(--accent-deep); }
+
+    /* ------------------------------------------------------------------
+       LIVE FEATURE-FLAG PANEL
+       ------------------------------------------------------------------ */
+    .flag-note {
+      margin: 2px 0 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+    .flag-note code {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 11px;
+      background: var(--lavender);
+      color: var(--accent-deep);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .flag-list { display: flex; flex-direction: column; gap: 6px; }
+    .flag-section-title {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--accent-deep);
+      margin: 10px 0 0;
+    }
+    .flag-section-title:first-child { margin-top: 0; }
+    .flag-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 9px;
+      border: 1px solid var(--muted);
+      border-radius: 8px;
+      background: #FFFFFF;
+    }
+    .flag-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .flag-label { font-size: 11.5px; font-weight: 700; color: var(--ink); }
+    .flag-name {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .flag-pill {
+      flex: none;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      background: var(--muted);
+      color: var(--text-muted);
+    }
+    .flag-pill.on { background: var(--green); color: #0C3B2B; }
+
+    /* Responsive: collapse the sidebar */
+    @media (max-width: 900px) {
+      main.stage {
+        grid-template-columns: 1fr;
+      }
+      aside.controls {
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header class="page-header">
+  <h1>Unleash Architecture — Interactive Diagram</h1>
+  <p>Hover any component to zoom. Click to select. Every animation is now an
+     <strong>Unleash feature flag</strong> — open the Developer Toolbar in the
+     bottom-left corner to flip them, with zero network calls.</p>
+</header>
+
+<main class="stage">
+
+  <!-- =================================================================
+       LIVE FEATURE-FLAG PANEL
+       The old buttons are gone — every knob is an Unleash flag now.
+       This panel just mirrors flag state; you flip flags in the
+       Developer Toolbar (bottom-left). No network calls required.
+       ================================================================= -->
+  <aside class="controls">
+
+    <div class="group">
+      <h2>Feature flags</h2>
+      <p class="flag-note">
+        All controls moved to <strong>Unleash</strong>. The JS client is
+        <strong>bootstrapped</strong> (no fetch on load) and the
+        <strong>Developer Toolbar</strong> applies local overrides — so flipping
+        a flag re-renders the diagram instantly, offline.
+      </p>
+      <div id="flag-list" class="flag-list"></div>
+    </div>
+
+    <div class="group">
+      <h2>Animation speed</h2>
+      <p class="flag-note">
+        Variant flag <code>diagram.animation-speed</code> · keys
+        <code>slow</code> · <code>normal</code> · <code>fast</code>.
+      </p>
+      <div class="readout" id="speed-readout" style="margin-top:0"></div>
+    </div>
+
+  </aside>
+
+  <!-- =================================================================
+       DIAGRAM (inline SVG so JS/CSS can address every node)
+       ================================================================= -->
+  <section class="diagram-wrap">
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 1200 1100"
+     class="diagram"
+     id="unleash-diagram"
+     role="img"
+     aria-labelledby="diagram-title diagram-desc">
+
+  <title id="diagram-title">Unleash architecture</title>
+  <desc id="diagram-desc">
+    End users connect to applications that use Unleash Backend or Frontend SDKs.
+    SDKs talk to Unleash Enterprise Edge (a caching layer) which syncs with the
+    Unleash API in the cloud. The Unleash Admin UI controls the API.
+  </desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5"
+            markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#817AFE"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="8.5" refY="5"
+            markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#B7B0F3"/>
+    </marker>
+
+    <filter id="card-shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3"
+                    flood-color="#1A4049" flood-opacity="0.08"/>
+    </filter>
+
+    <symbol id="sym-monitor" viewBox="0 0 120 110" overflow="visible">
+      <rect x="0" y="0" width="120" height="78" rx="8"
+            fill="#EDEBFF" stroke="#1A4049" stroke-width="1.6"/>
+      <rect x="10" y="14" width="55" height="5" rx="2.5" fill="#5A6F76"/>
+      <rect x="10" y="26" width="85" height="5" rx="2.5" fill="#5A6F76"/>
+      <rect x="10" y="38" width="65" height="5" rx="2.5" fill="#5A6F76"/>
+      <path d="M82,52 L82,68 L86,64 L90,72 L93,71 L89,63 L94,63 Z" fill="#1A4049"/>
+      <path d="M48,78 L72,78 L78,92 L42,92 Z" fill="#EDEBFF"
+            stroke="#1A4049" stroke-width="1.6" stroke-linejoin="round"/>
+      <rect x="30" y="92" width="60" height="6" rx="3"
+            fill="#EDEBFF" stroke="#1A4049" stroke-width="1.6"/>
+    </symbol>
+
+    <symbol id="sym-server-stack" viewBox="0 0 110 130" overflow="visible">
+      <g>
+        <rect x="0" y="0" width="110" height="36" rx="6"
+              fill="#A8B2BA" stroke="#1A4049" stroke-width="1.5"/>
+        <circle cx="14" cy="18" r="3" fill="#3DDC97"/>
+        <circle cx="24" cy="18" r="3" fill="#FF8064"/>
+        <rect x="38" y="14" width="60" height="2" rx="1" fill="#1A4049" opacity="0.5"/>
+        <rect x="38" y="20" width="60" height="2" rx="1" fill="#1A4049" opacity="0.5"/>
+      </g>
+      <g transform="translate(0 44)">
+        <rect x="0" y="0" width="110" height="36" rx="6"
+              fill="#A8B2BA" stroke="#1A4049" stroke-width="1.5"/>
+        <circle cx="14" cy="18" r="3" fill="#3DDC97"/>
+        <circle cx="24" cy="18" r="3" fill="#FF8064"/>
+        <rect x="38" y="14" width="60" height="2" rx="1" fill="#1A4049" opacity="0.5"/>
+        <rect x="38" y="20" width="60" height="2" rx="1" fill="#1A4049" opacity="0.5"/>
+      </g>
+      <g transform="translate(0 88)">
+        <rect x="0" y="0" width="110" height="36" rx="6"
+              fill="#A8B2BA" stroke="#1A4049" stroke-width="1.5"/>
+        <circle cx="14" cy="18" r="3" fill="#3DDC97"/>
+        <circle cx="24" cy="18" r="3" fill="#FF8064"/>
+        <rect x="38" y="14" width="60" height="2" rx="1" fill="#1A4049" opacity="0.5"/>
+        <rect x="38" y="20" width="60" height="2" rx="1" fill="#1A4049" opacity="0.5"/>
+      </g>
+    </symbol>
+
+    <symbol id="sym-cloud" viewBox="0 0 220 140" overflow="visible">
+      <path d="M48,108
+               C20,108 6,86 22,68
+               C12,46 38,28 60,40
+               C70,16 110,12 126,36
+               C146,22 182,38 178,64
+               C204,68 208,104 184,112
+               C176,124 56,124 48,108 Z"
+            fill="#FFFFFF" stroke="#817AFE" stroke-width="1.8"/>
+    </symbol>
+
+    <symbol id="sym-laptop" viewBox="0 0 160 110" overflow="visible">
+      <rect x="14" y="6" width="132" height="80" rx="6"
+            fill="#FFFFFF" stroke="#1A4049" stroke-width="1.6"/>
+      <rect x="22" y="14" width="58" height="6" rx="2" fill="#817AFE"/>
+      <rect x="22" y="26" width="116" height="3" rx="1.5" fill="#D9DEE3"/>
+      <rect x="22" y="34" width="100" height="3" rx="1.5" fill="#D9DEE3"/>
+      <rect x="22" y="42" width="80" height="3" rx="1.5" fill="#D9DEE3"/>
+      <rect x="22" y="54" width="50" height="22" rx="4"
+            fill="#EDEBFF" stroke="#817AFE" stroke-width="1"/>
+      <rect x="80" y="54" width="58" height="22" rx="4"
+            fill="#FFFFFF" stroke="#D9DEE3" stroke-width="1"/>
+      <path d="M4,86 L156,86 L150,100 L10,100 Z"
+            fill="#EDEBFF" stroke="#1A4049" stroke-width="1.6"
+            stroke-linejoin="round"/>
+      <rect x="62" y="86" width="36" height="3" rx="1" fill="#1A4049" opacity="0.5"/>
+    </symbol>
+
+    <symbol id="sym-shield" viewBox="0 0 40 50" overflow="visible">
+      <path d="M20,2 L36,8 L36,24
+               C36,36 28,44 20,48
+               C12,44 4,36 4,24 L4,8 Z"
+            fill="#3DDC97" stroke="#1A4049" stroke-width="1.5"
+            stroke-linejoin="round"/>
+      <path d="M11,24 L18,31 L29,18"
+            fill="none" stroke="#FFFFFF" stroke-width="3.5"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <symbol id="sym-unleash-mark" viewBox="0 0 60 60" overflow="visible">
+      <circle cx="30" cy="30" r="28" fill="#1A4049"/>
+      <rect x="14" y="14" width="11" height="11" fill="#FFFFFF"/>
+      <rect x="14" y="26" width="11" height="11" fill="#FFFFFF"/>
+      <rect x="14" y="38" width="11" height="11" fill="#FFFFFF"/>
+      <rect x="26" y="38" width="11" height="11" fill="#FFFFFF"/>
+      <rect x="38" y="14" width="11" height="11" fill="#FFFFFF"/>
+      <rect x="38" y="26" width="11" height="11" fill="#FFFFFF"/>
+      <rect x="38" y="38" width="11" height="11" fill="#817AFE"/>
+    </symbol>
+  </defs>
+
+  <style>
+    .diagram {
+      --ink: #1A4049;
+      --accent: #817AFE;
+      --accent-soft: #B7B0F3;
+      --lavender: #EDEBFF;
+      --lavender-soft: #F3F1FF;
+      --green: #3DDC97;
+      --api-coral: #E36B3E;
+      --canvas: #F7F8FA;
+      --muted: #D9DEE3;
+      --text-muted: #5A6F76;
+
+      font-family: 'Sen', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      color: var(--ink);
+    }
+
+    .component {
+      transform-box: fill-box;
+      transform-origin: 50% 50%;
+      transition: transform .25s ease-out, filter .25s ease-out, opacity .25s ease-out;
+      cursor: pointer;
+    }
+    .component:hover { transform: scale(1.04); }
+    .component.selected { filter: drop-shadow(0 0 6px var(--accent)); }
+
+    .card-title       { font-size: 18px; font-weight: 800; fill: var(--ink); }
+    .card-title-small { font-size: 13px; font-weight: 700; fill: var(--accent); letter-spacing: 0.2px; }
+    .component-label  { font-size: 17px; font-weight: 800; fill: var(--ink); }
+    .sdk-chip text    { font-size: 12px; font-weight: 700; fill: var(--ink); dominant-baseline: middle; }
+    .sdk-chip rect    { fill: #FFFFFF; stroke: var(--accent); stroke-opacity: 0.45; stroke-width: 1; }
+    .your-app-text    { font-size: 14px; font-weight: 700; fill: var(--ink); }
+    .api-label        { font-size: 14px; font-weight: 800; fill: var(--api-coral); letter-spacing: 1px; }
+    .callout-title    { font-size: 16px; font-weight: 800; fill: var(--ink); }
+    .callout-body     { font-size: 13px; font-weight: 400; fill: var(--text-muted); }
+    .brand-word       { font-size: 22px; font-weight: 800; fill: var(--ink); }
+
+    .wire {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      color: var(--accent);
+      transition: opacity .25s ease, stroke-width .25s ease;
+    }
+    .wire.dashed {
+      stroke-dasharray: 6 5;
+      stroke: var(--accent-soft);
+      color: var(--accent-soft);
+    }
+
+    .wire.walking {
+      stroke-dasharray: 0.025 0.025;
+      animation: march 1.8s linear infinite;
+    }
+    .wire.walking.dashed { stroke-dasharray: 0.04 0.03; }
+    @keyframes march { to { stroke-dashoffset: -0.05; } }
+
+    .wire.pulsing { animation: wire-pulse 1.6s ease-in-out infinite; }
+    @keyframes wire-pulse {
+      0%, 100% { stroke-width: 2; opacity: 1; }
+      50%      { stroke-width: 4; opacity: 0.65; }
+    }
+
+    .component.pulsing { animation: card-pulse 1.6s ease-in-out infinite; }
+    @keyframes card-pulse {
+      0%, 100% { filter: drop-shadow(0 0 0 var(--accent)); }
+      50%      { filter: drop-shadow(0 0 14px var(--accent)); }
+    }
+
+    .diagram.focus-client-api    .wire:not([data-role^="client-api"]),
+    .diagram.focus-frontend-api  .wire:not([data-role^="frontend-api"]),
+    .diagram.focus-admin-api     .wire:not([data-role="admin-api"]),
+    .diagram.focus-user-input    .wire:not([data-role="user-input"]) { opacity: 0.12; }
+
+    .diagram.focus-client-api    .wire[data-role^="client-api"],
+    .diagram.focus-frontend-api  .wire[data-role^="frontend-api"],
+    .diagram.focus-admin-api     .wire[data-role="admin-api"],
+    .diagram.focus-user-input    .wire[data-role="user-input"] { stroke-width: 3; }
+
+    .diagram[class*="focus-"] .component { opacity: 0.35; }
+    .diagram.focus-client-api    .component[data-related~="client-api"],
+    .diagram.focus-frontend-api  .component[data-related~="frontend-api"],
+    .diagram.focus-admin-api     .component[data-related~="admin-api"],
+    .diagram.focus-user-input    .component[data-related~="user-input"] { opacity: 1; }
+
+    .packet {
+      fill: var(--accent);
+      stroke: #FFFFFF;
+      stroke-width: 1.5;
+      filter: drop-shadow(0 0 4px var(--accent));
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .wire.walking, .wire.pulsing, .component.pulsing { animation: none; }
+    }
+  </style>
+
+  <g class="layer layer-background">
+    <rect width="1200" height="1100" fill="#F7F8FA"/>
+    <circle cx="1170" cy="420" r="240" fill="#EDEBFF" opacity="0.55"/>
+  </g>
+
+  <g class="layer layer-system-frame">
+    <rect x="195" y="55" width="320" height="755" rx="16"
+          fill="none" stroke="#3DDC97" stroke-width="2.5"/>
+  </g>
+
+  <g class="layer layer-components">
+
+    <g class="component" data-id="end-user-top" data-related="user-input">
+      <use href="#sym-monitor" x="40" y="155" width="120" height="110"/>
+      <text x="100" y="285" class="component-label" text-anchor="middle">End user</text>
+    </g>
+
+    <g class="component" data-id="end-user-mid" data-related="user-input">
+      <use href="#sym-monitor" x="40" y="555" width="120" height="110"/>
+      <text x="100" y="685" class="component-label" text-anchor="middle">End user</text>
+    </g>
+
+    <g class="component" data-id="end-user-bottom" data-related="user-input">
+      <use href="#sym-monitor" x="40" y="895" width="120" height="110"/>
+      <text x="100" y="1025" class="component-label" text-anchor="middle">End user</text>
+    </g>
+
+    <g class="component" data-id="n-backend-sdks" data-related="client-api client-api-direct">
+      <rect x="215" y="72" width="280" height="36" rx="8"
+            fill="#F3F1FF" stroke="#817AFE" stroke-width="1.4"
+            stroke-dasharray="6 4"/>
+      <text x="355" y="95" class="card-title-small" text-anchor="middle">(n) Backend SDKs</text>
+    </g>
+
+    <g class="component" data-id="backend-sdks" data-related="user-input client-api">
+      <rect x="215" y="130" width="280" height="270" rx="14"
+            fill="#EDEBFF" stroke="#817AFE" stroke-width="1"
+            stroke-opacity="0.35" filter="url(#card-shadow)"/>
+      <g class="sdk-chip"><rect x="230" y="150" width="58" height="32" rx="7"/><text x="259" y="168" text-anchor="middle">Ruby</text></g>
+      <g class="sdk-chip"><rect x="294" y="150" width="58" height="32" rx="7"/><text x="323" y="168" text-anchor="middle">.NET</text></g>
+      <g class="sdk-chip"><rect x="358" y="150" width="58" height="32" rx="7"/><text x="387" y="168" text-anchor="middle">PHP</text></g>
+      <g class="sdk-chip"><rect x="422" y="150" width="58" height="32" rx="7"/><text x="451" y="168" text-anchor="middle">Rust</text></g>
+      <g class="sdk-chip"><rect x="230" y="208" width="58" height="32" rx="7"/><text x="259" y="226" text-anchor="middle">Node</text></g>
+      <g class="sdk-chip"><rect x="422" y="208" width="58" height="32" rx="7"/><text x="451" y="226" text-anchor="middle">python</text></g>
+      <g class="sdk-chip"><rect x="230" y="292" width="58" height="32" rx="7"/><text x="259" y="310" text-anchor="middle">Go</text></g>
+      <g class="sdk-chip"><rect x="422" y="292" width="58" height="32" rx="7"/><text x="451" y="310" text-anchor="middle">Java</text></g>
+      <g>
+        <rect x="298" y="200" width="114" height="140" rx="10"
+              fill="#FFFFFF" stroke="#817AFE" stroke-width="1.6"/>
+        <text x="355" y="265" text-anchor="middle" class="your-app-text">Your</text>
+        <text x="355" y="285" text-anchor="middle" class="your-app-text">application</text>
+      </g>
+      <text x="355" y="382" class="card-title" text-anchor="middle">Backend SDKs</text>
+    </g>
+
+    <g class="component" data-id="privacy">
+      <use href="#sym-shield" x="208" y="425" width="40" height="50"/>
+      <text x="258" y="442" class="callout-title" fill="#1A4049">Privacy</text>
+      <text x="258" y="462" class="callout-body">Evaluation happens locally,</text>
+      <text x="258" y="478" class="callout-body">so no user data is shared</text>
+      <text x="258" y="494" class="callout-body">with the Unleash instance</text>
+    </g>
+
+    <g class="component" data-id="frontend-sdks-inner" data-related="user-input frontend-api">
+      <rect x="215" y="525" width="280" height="200" rx="14"
+            fill="#EDEBFF" stroke="#817AFE" stroke-width="1"
+            stroke-opacity="0.35" filter="url(#card-shadow)"/>
+      <g class="sdk-chip"><rect x="240" y="550" width="58" height="32" rx="7"/><text x="269" y="568" text-anchor="middle">iOS</text></g>
+      <g class="sdk-chip"><rect x="412" y="550" width="58" height="32" rx="7"/><text x="441" y="568" text-anchor="middle">React</text></g>
+      <g class="sdk-chip"><rect x="240" y="660" width="58" height="32" rx="7"/><text x="269" y="678" text-anchor="middle">Android</text></g>
+      <g class="sdk-chip"><rect x="412" y="660" width="58" height="32" rx="7"/><text x="441" y="678" text-anchor="middle">JS</text></g>
+      <g>
+        <rect x="305" y="563" width="100" height="116" rx="10"
+              fill="#FFFFFF" stroke="#817AFE" stroke-width="1.6"/>
+        <text x="355" y="615" text-anchor="middle" class="your-app-text">Your</text>
+        <text x="355" y="635" text-anchor="middle" class="your-app-text">application</text>
+      </g>
+      <text x="355" y="712" class="card-title" text-anchor="middle">Frontend SDKs</text>
+    </g>
+
+    <g class="component" data-id="n-frontend-sdks" data-related="frontend-api frontend-api-direct">
+      <rect x="215" y="755" width="280" height="36" rx="8"
+            fill="#F3F1FF" stroke="#817AFE" stroke-width="1.4"
+            stroke-dasharray="6 4"/>
+      <text x="355" y="778" class="card-title-small" text-anchor="middle">(n) Frontend SDKs</text>
+    </g>
+
+    <g class="component" data-id="frontend-sdks-bottom" data-related="user-input frontend-api">
+      <rect x="195" y="835" width="320" height="230" rx="16"
+            fill="#FFFFFF" stroke="#D9DEE3" stroke-width="1.5"
+            filter="url(#card-shadow)"/>
+      <rect x="215" y="855" width="280" height="200" rx="14"
+            fill="#EDEBFF" stroke="#817AFE" stroke-width="1"
+            stroke-opacity="0.35"/>
+      <g class="sdk-chip"><rect x="240" y="880" width="58" height="32" rx="7"/><text x="269" y="898" text-anchor="middle">iOS</text></g>
+      <g class="sdk-chip"><rect x="412" y="880" width="58" height="32" rx="7"/></g>
+      <g class="sdk-chip"><rect x="240" y="990" width="58" height="32" rx="7"/><text x="269" y="1008" text-anchor="middle">Android</text></g>
+      <g class="sdk-chip"><rect x="412" y="990" width="58" height="32" rx="7"/><text x="441" y="1008" text-anchor="middle">JS</text></g>
+      <g>
+        <rect x="305" y="893" width="100" height="116" rx="10"
+              fill="#FFFFFF" stroke="#817AFE" stroke-width="1.6"/>
+        <text x="355" y="945" text-anchor="middle" class="your-app-text">Your</text>
+        <text x="355" y="965" text-anchor="middle" class="your-app-text">application</text>
+      </g>
+      <text x="355" y="1042" class="card-title" text-anchor="middle">Frontend SDKs</text>
+    </g>
+
+    <g class="component" data-id="unleash-edge" data-related="client-api frontend-api">
+      <use href="#sym-server-stack" x="555" y="320" width="110" height="130"/>
+      <text x="610" y="490" class="component-label" text-anchor="middle">Unleash</text>
+      <text x="610" y="512" class="component-label" text-anchor="middle">Enterprise Edge</text>
+    </g>
+
+    <g class="component" data-id="sync" data-related="client-api">
+      <rect x="685" y="200" width="200" height="100" rx="12"
+            fill="#FFFFFF" stroke="#D9DEE3" stroke-width="1"
+            filter="url(#card-shadow)"/>
+      <text x="705" y="232" class="callout-title">Sync</text>
+      <text x="705" y="258" class="callout-body">Changes synced</text>
+      <text x="705" y="276" class="callout-body">in the background</text>
+    </g>
+
+    <g class="component" data-id="unleash-api"
+       data-related="client-api client-api-direct frontend-api frontend-api-direct admin-api">
+      <use href="#sym-cloud" x="755" y="305" width="220" height="140"/>
+      <use href="#sym-unleash-mark" x="790" y="358" width="48" height="48"/>
+      <text x="848" y="388" class="component-label">Unleash API</text>
+    </g>
+
+    <g class="component" data-id="admin-ui" data-related="admin-api">
+      <use href="#sym-laptop" x="1010" y="335" width="160" height="110"/>
+      <text x="1090" y="478" class="component-label" text-anchor="middle">Unleash</text>
+      <text x="1090" y="500" class="component-label" text-anchor="middle">Admin UI</text>
+    </g>
+
+    <g class="component" data-id="unleash-brand">
+      <use href="#sym-unleash-mark" x="1018" y="1018" width="44" height="44"/>
+      <text x="1075" y="1050" class="brand-word">unleash</text>
+    </g>
+
+  </g>
+
+  <g class="layer layer-wires">
+    <path class="wire" data-role="user-input" data-from="end-user-top" data-to="backend-sdks"
+          data-d="M165 240 L298 240" d="M165 240 L298 240"
+          pathLength="1" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path class="wire" data-role="user-input" data-from="end-user-mid" data-to="frontend-sdks-inner"
+          data-d="M165 620 L305 620" d="M165 620 L305 620"
+          pathLength="1" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path class="wire" data-role="user-input" data-from="end-user-bottom" data-to="frontend-sdks-bottom"
+          data-d="M165 950 L305 950" d="M165 950 L305 950"
+          pathLength="1" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+
+    <path class="wire" data-role="client-api" data-from="backend-sdks" data-to="unleash-edge"
+          data-d="M495 245 C 535 245 555 280 555 355" d="M495 245 C 535 245 555 280 555 355"
+          pathLength="1" marker-end="url(#arrow)"/>
+    <path class="wire" data-role="client-api" data-from="unleash-edge" data-to="unleash-api"
+          data-d="M670 385 L772 385" d="M670 385 L772 385"
+          pathLength="1" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path class="wire dashed" data-role="client-api-direct" data-from="n-backend-sdks" data-to="unleash-api"
+          data-d="M495 90 L905 90 L905 320" d="M495 90 L905 90 L905 320"
+          pathLength="1" marker-end="url(#arrow-muted)"/>
+
+    <path class="wire" data-role="frontend-api" data-from="frontend-sdks-inner" data-to="unleash-edge"
+          data-d="M495 620 C 535 620 555 540 555 425" d="M495 620 C 535 620 555 540 555 425"
+          pathLength="1" marker-end="url(#arrow)"/>
+    <path class="wire dashed" data-role="frontend-api-direct" data-from="n-frontend-sdks" data-to="unleash-api"
+          data-d="M495 775 L690 775 L690 430 L800 430" d="M495 775 L690 775 L690 430 L800 430"
+          pathLength="1" marker-end="url(#arrow-muted)"/>
+    <path class="wire" data-role="frontend-api" data-from="frontend-sdks-bottom" data-to="unleash-api"
+          data-d="M515 950 L870 950 L870 430" d="M515 950 L870 950 L870 430"
+          pathLength="1" marker-end="url(#arrow)"/>
+
+    <path class="wire" data-role="admin-api" data-from="unleash-api" data-to="admin-ui"
+          data-d="M955 385 L1014 385" d="M955 385 L1014 385"
+          pathLength="1" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  </g>
+
+  <g class="layer layer-labels">
+    <text x="535" y="285" class="api-label" text-anchor="middle">CLIENT</text>
+    <text x="535" y="303" class="api-label" text-anchor="middle">API</text>
+    <text x="640" y="78"  class="api-label" text-anchor="middle">CLIENT API</text>
+    <text x="985" y="358" class="api-label" text-anchor="middle">ADMIN</text>
+    <text x="985" y="376" class="api-label" text-anchor="middle">API</text>
+    <text x="535" y="550" class="api-label" text-anchor="middle">FRONTEND</text>
+    <text x="535" y="568" class="api-label" text-anchor="middle">API</text>
+    <text x="700" y="975" class="api-label" text-anchor="middle">FRONTEND API</text>
+  </g>
+
+  <g class="layer layer-packets"></g>
+
+</svg>
+
+    <div class="readout" id="readout">
+      <strong>Status:</strong>
+      <span id="readout-text">No selection. Hover or click anything in the diagram.</span>
+    </div>
+  </section>
+</main>
+
+<!-- =====================================================================
+     DOCS
+     ===================================================================== -->
+<section class="docs">
+  <h2>Driven by Unleash feature flags</h2>
+  <p>
+    Every animation knob is now an <a href="https://docs.getunleash.io/sdks/javascript-browser">Unleash</a>
+    feature flag. The page loads the <strong>JavaScript browser SDK</strong> and the
+    <strong>Developer Toolbar</strong> straight from a CDN as ES modules — no bundler, no build step:
+  </p>
+  <pre>import { UnleashClient } from 'https://esm.sh/unleash-proxy-client@3.8.0';
+import { initUnleashToolbar } from 'https://esm.sh/@unleash/toolbar@1.0.0';</pre>
+
+  <h3>Bootstrapped — zero network calls</h3>
+  <p>
+    The client is <a href="https://docs.getunleash.io/sdks/javascript-browser#bootstrap">bootstrapped</a>
+    with the full flag set, and we never call <code class="inline">start()</code> — the only thing that
+    would reach out to a server. Flags resolve synchronously from the embedded bootstrap, and the
+    <a href="https://www.npmjs.com/package/@unleash/toolbar">toolbar</a> applies overrides in
+    <code class="inline">localStorage</code>. Flipping a flag re-renders the diagram instantly, fully offline.
+  </p>
+  <pre>const client = initUnleashToolbar(
+  new UnleashClient({
+    url: 'http://localhost/unleash-unused',  // never requested
+    clientKey: 'bootstrap-only',
+    appName: 'unleash-architecture-diagram',
+    bootstrap: BOOTSTRAP,        // [{ name, enabled, variant }, ...]
+    bootstrapOverride: true,
+    disableRefresh: true,
+    disableMetrics: true,
+  }),
+  { position: 'bottom-left', storageMode: 'local', initiallyVisible: false }
+);
+// no client.start()  ->  no network. client.on('update', applyFlags);</pre>
+
+  <h3>The flags</h3>
+  <p>
+    Booleans cover the original controls; one variant flag paces the animation. Flip them in the
+    toolbar tucked into the <strong>bottom-left corner</strong>:
+  </p>
+  <pre>diagram.focus-{client-api,frontend-api,admin-api,user-input}   // highlight a flow
+diagram.walk-wires / diagram.pulse-wires                       // animate every wire
+diagram.packets-{client-api,frontend-api,admin-api,user-input} // looping packet streams
+diagram.spotlight-{unleash-api,unleash-edge,admin-ui,backend-sdks}
+diagram.animation-speed   // variant flag — keys: slow | normal | fast</pre>
+  <p>
+    The panel on the left is a read-only mirror of flag state — the toolbar is the single control
+    surface. <code class="inline">window.unleash</code> exposes the client for devtools.
+  </p>
+
+  <h2>How to use this diagram</h2>
+  <p>
+    The diagram is plain SVG with semantic <code class="inline">class</code> and
+    <code class="inline">data-*</code> attributes on every component and wire.
+    Animations are driven entirely by toggling CSS classes — except for traveling
+    packets, which use the browser's Web Animations API for full play/pause/seek control.
+  </p>
+
+  <h3>1. Embed it</h3>
+  <p>Drop the contents of <code class="inline">diagram.svg</code> inline into your HTML (don't use <code class="inline">&lt;img&gt;</code> — that sandboxes the SVG and blocks CSS/JS from reaching its nodes):</p>
+  <pre>&lt;link href="https://fonts.googleapis.com/css2?family=Sen:wght@400;700;800&amp;display=swap" rel="stylesheet"&gt;
+&lt;!-- paste the entire &lt;svg&gt;...&lt;/svg&gt; from diagram.svg here --&gt;</pre>
+
+  <h3>2. Call the API</h3>
+  <pre>diagram.focus('client-api');     // dim everything except the CLIENT API flow
+diagram.clearFocus();
+diagram.walk('frontend-api');    // marching-ants on every FRONTEND API wire
+diagram.pulseWires('admin-api'); // pulse opacity + stroke on those wires
+diagram.pulse('unleash-api');    // glow the Unleash API cloud
+diagram.sendPacket('client-api', { duration: 1500, loop: false });
+diagram.select('backend-sdks');  // toggle the .selected class on a component
+diagram.stopAll();               // halt every animation and remove packets</pre>
+
+  <h3>3. What WAAPI is (the packet engine uses it)</h3>
+  <p>
+    <strong>WAAPI = Web Animations API.</strong> Every DOM element has an
+    <code class="inline">.animate()</code> method that returns an
+    <code class="inline">Animation</code> object. It's browser-native, no library,
+    and supported everywhere.
+  </p>
+  <pre>const anim = packetEl.animate(
+  [{ offsetDistance: '0%' }, { offsetDistance: '100%' }],
+  { duration: 1800, iterations: Infinity, easing: 'linear' }
+);
+anim.pause();                       // freeze in place
+anim.play();                        // resume
+anim.reverse();                     // flip direction
+anim.currentTime = 900;             // scrub to half-way (in ms)
+await anim.finished;                // resolves when one-shot completes
+anim.cancel();                      // stop and remove</pre>
+  <p>
+    The packet is a <code class="inline">&lt;circle&gt;</code> whose
+    <code class="inline">offset-path</code> CSS property is set to the wire's
+    path data (copied from the wire's <code class="inline">data-d</code> attribute).
+    Animating <code class="inline">offsetDistance</code> from 0% → 100% moves
+    the circle along that path.
+  </p>
+
+  <h3>4. Animation classes you can toggle directly</h3>
+  <pre>// On any &lt;path class="wire"&gt;:
+wire.classList.toggle('walking');   // marching-ants stroke
+wire.classList.toggle('pulsing');   // stroke-width + opacity pulse
+
+// On the root &lt;svg class="diagram"&gt;:
+svg.classList.add('focus-client-api');     // dim non-client wires/components
+svg.classList.add('focus-frontend-api');
+svg.classList.add('focus-admin-api');
+svg.classList.add('focus-user-input');
+svg.classList.remove(...);                 // clear
+
+// On any &lt;g class="component"&gt;:
+g.classList.toggle('selected');     // ring highlight
+g.classList.toggle('pulsing');      // glow</pre>
+
+  <h3>5. Adding a new wire</h3>
+  <p>Add a <code class="inline">&lt;path&gt;</code> inside <code class="inline">.layer-wires</code>. The required attributes:</p>
+  <pre>&lt;path class="wire"
+      data-role="my-flow"
+      data-from="source-id"
+      data-to="target-id"
+      data-d="M100 100 L300 200"
+      d="M100 100 L300 200"
+      pathLength="1"
+      marker-end="url(#arrow)" /&gt;</pre>
+  <p>
+    <code class="inline">pathLength="1"</code> normalizes the path for marching-ants math.
+    <code class="inline">data-d</code> mirrors <code class="inline">d</code> so the packet engine
+    can copy it into <code class="inline">offset-path</code> without re-serializing.
+    Mark components related to this flow with
+    <code class="inline">data-related="my-flow"</code> so focus dimming works.
+  </p>
+</section>
+
+<footer class="page-footer">
+  Sen typeface by Bonjour Type, served from Google Fonts. Brand colors verified from the official
+  Unleash brand guidelines. SVG is self-contained — drop <code style="background:none">diagram.svg</code> into any project.
+</footer>
+
+<script>
+/* ======================================================================
+ * Unleash Architecture — Animation Controller
+ *
+ * --- WAAPI primer (Web Animations API) ---
+ * WAAPI is a browser-native animation API. Every DOM element exposes:
+ *
+ *   const anim = el.animate(keyframes, options);
+ *
+ * Where `keyframes` is either an array of style objects or an object with
+ * arrays. `options` is { duration, iterations, easing, delay, fill, ... }.
+ *
+ * The returned `Animation` object lets you:
+ *   anim.play()      anim.pause()    anim.reverse()    anim.cancel()
+ *   anim.currentTime = 900             // scrub to 900ms
+ *   anim.playbackRate = 2              // 2x speed
+ *   await anim.finished                // promise for one-shot completion
+ *
+ * Packets here animate `offsetDistance` from 0% to 100%, with the wire's
+ * path as `offset-path`. CSS handles the rest (rotation along the curve).
+ * ====================================================================== */
+
+const svg = document.getElementById('unleash-diagram');
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const packetLayer = svg.querySelector('.layer-packets');
+const readout = document.getElementById('readout-text');
+
+// Track running animations so we can stop them on demand.
+const runningPackets = new Set();
+
+const diagram = {
+  // -- Focus / dim ---------------------------------------------------
+  focus(role) {
+    this.clearFocus();
+    svg.classList.add(`focus-${role}`);
+    setReadout(`Focused: <code>${role}</code>. Other wires dimmed.`);
+  },
+  clearFocus() {
+    [...svg.classList].forEach(c => {
+      if (c.startsWith('focus-')) svg.classList.remove(c);
+    });
+  },
+
+  // -- Class-driven wire animations ---------------------------------
+  walk(role) {
+    const matches = wires(role);
+    matches.forEach(w => w.classList.add('walking'));
+    setReadout(`Walking dashes on ${matches.length} wire(s): <code>${role}</code>.`);
+  },
+  walkAll() {
+    const all = svg.querySelectorAll('.wire');
+    all.forEach(w => w.classList.add('walking'));
+    setReadout(`Walking dashes on all ${all.length} wires.`);
+  },
+  pulseWires(role) {
+    const matches = wires(role);
+    matches.forEach(w => w.classList.add('pulsing'));
+    setReadout(`Pulsing ${matches.length} wire(s): <code>${role}</code>.`);
+  },
+  pulseAll() {
+    const all = svg.querySelectorAll('.wire');
+    all.forEach(w => w.classList.add('pulsing'));
+    setReadout(`Pulsing all ${all.length} wires.`);
+  },
+  stopWireAnims() {
+    svg.querySelectorAll('.wire').forEach(w => {
+      w.classList.remove('walking', 'pulsing');
+    });
+  },
+
+  // -- Component spotlight ------------------------------------------
+  pulse(componentId) {
+    const c = component(componentId);
+    if (!c) return;
+    c.classList.add('pulsing');
+    setReadout(`Spotlight on <code>${componentId}</code>.`);
+  },
+  stopPulses() {
+    svg.querySelectorAll('.component.pulsing').forEach(c => c.classList.remove('pulsing'));
+  },
+
+  // -- Component selection -----------------------------------------
+  select(componentId) {
+    svg.querySelectorAll('.component.selected').forEach(c => c.classList.remove('selected'));
+    const c = component(componentId);
+    if (!c) { setReadout('No selection.'); return; }
+    c.classList.add('selected');
+    setReadout(`Selected: <code>${componentId}</code>.`);
+  },
+
+  // -- Declarative setters (driven by the feature-flag layer) -------
+  // Unlike the imperative helpers above, these reconcile state to an
+  // explicit on/off value so a flag can own them idempotently.
+  setFocusRoles(roles) {
+    this.clearFocus();
+    roles.forEach(r => svg.classList.add(`focus-${r}`));
+  },
+  setWires(cls, on) {
+    svg.querySelectorAll('.wire').forEach(w => w.classList.toggle(cls, on));
+  },
+  setSpotlight(id, on) {
+    const c = component(id);
+    if (c) c.classList.toggle('pulsing', on);
+  },
+  // Spawn packets and hand back live handles so the flag layer can
+  // cancel them when the owning flag is switched off.
+  spawnPackets(role, { duration = 1700, loop = false } = {}) {
+    const handles = [];
+    wires(role).forEach(wire => {
+      const d = wire.getAttribute('data-d') || wire.getAttribute('d');
+      const packet = document.createElementNS(SVG_NS, 'circle');
+      packet.setAttribute('r', '6');
+      packet.setAttribute('class', 'packet');
+      packet.style.offsetPath = `path('${d}')`;
+      packet.style.offsetDistance = '0%';
+      packetLayer.appendChild(packet);
+      const anim = packet.animate(
+        [{ offsetDistance: '0%' }, { offsetDistance: '100%' }],
+        { duration, iterations: loop ? Infinity : 1, easing: 'linear', fill: 'forwards' }
+      );
+      handles.push({ packet, anim });
+    });
+    return handles;
+  },
+
+  // -- WAAPI-driven packet engine -----------------------------------
+  sendPacket(role, opts = {}) {
+    const matches = wires(role);
+    if (matches.length === 0) {
+      setReadout(`No wires found for role <code>${role}</code>.`);
+      return [];
+    }
+    const duration = opts.duration ?? 1600;
+    const loop     = opts.loop ?? false;
+    const animations = [];
+
+    matches.forEach(wire => {
+      const d = wire.getAttribute('data-d') || wire.getAttribute('d');
+      const packet = document.createElementNS(SVG_NS, 'circle');
+      packet.setAttribute('r', '6');
+      packet.setAttribute('class', 'packet');
+      packet.style.offsetPath = `path('${d}')`;
+      packet.style.offsetDistance = '0%';
+      packetLayer.appendChild(packet);
+
+      const anim = packet.animate(
+        [{ offsetDistance: '0%' }, { offsetDistance: '100%' }],
+        {
+          duration,
+          iterations: loop ? Infinity : 1,
+          easing: 'linear',
+          fill: 'forwards'
+        }
+      );
+      runningPackets.add({ packet, anim });
+
+      if (!loop) {
+        anim.finished
+          .then(() => {
+            packet.remove();
+            runningPackets.forEach(r => {
+              if (r.packet === packet) runningPackets.delete(r);
+            });
+          })
+          .catch(() => { /* cancelled — already cleaned up */ });
+      }
+      animations.push(anim);
+    });
+
+    setReadout(
+      `Packet${matches.length > 1 ? 's' : ''} sent on <code>${role}</code> ` +
+      `(${matches.length} wire${matches.length > 1 ? 's' : ''}, ${duration}ms${loop ? ', looping' : ''}).`
+    );
+    return animations;
+  },
+
+  stopPackets() {
+    runningPackets.forEach(({ packet, anim }) => {
+      anim.cancel();
+      packet.remove();
+    });
+    runningPackets.clear();
+  },
+
+  // -- Master stop ---------------------------------------------------
+  stopAll() {
+    this.stopWireAnims();
+    this.stopPulses();
+    this.stopPackets();
+    this.clearFocus();
+    svg.querySelectorAll('.component.selected').forEach(c => c.classList.remove('selected'));
+    setReadout('All animations stopped.');
+  }
+};
+
+// -- Helpers ---------------------------------------------------------
+function wires(role) {
+  return svg.querySelectorAll(`.wire[data-role="${role}"]`);
+}
+function component(id) {
+  return svg.querySelector(`.component[data-id="${id}"]`);
+}
+function setReadout(html) {
+  readout.innerHTML = html;
+}
+
+// -- Click handlers on components -----------------------------------
+svg.querySelectorAll('.component').forEach(c => {
+  c.addEventListener('click', e => {
+    e.stopPropagation();
+    const id = c.dataset.id;
+    if (c.classList.contains('selected')) {
+      c.classList.remove('selected');
+      setReadout('No selection.');
+    } else {
+      diagram.select(id);
+    }
+  });
+});
+
+// Hover updates the readout (in addition to the CSS zoom)
+svg.querySelectorAll('.component').forEach(c => {
+  c.addEventListener('mouseenter', () => {
+    if (!svg.querySelector('.component.selected')) {
+      setReadout(`Hovering: <code>${c.dataset.id}</code>. Click to select.`);
+    }
+  });
+});
+
+// Expose the API on window so the feature-flag layer (and devtools) can drive it.
+window.diagram = diagram;
+window.setReadout = setReadout;
+</script>
+
+<!-- =====================================================================
+     UNLEASH INTEGRATION
+     Loads the JavaScript browser SDK + Developer Toolbar from a CDN as ES
+     modules (no build step). The client is BOOTSTRAPPED, and start() is never
+     called, so there is never a network request to an Unleash server — flags
+     resolve from the embedded bootstrap and the toolbar's local overrides.
+     ===================================================================== -->
+<script type="module">
+import { UnleashClient } from 'https://esm.sh/unleash-proxy-client@3.8.0';
+import { initUnleashToolbar } from 'https://esm.sh/@unleash/toolbar@1.0.0';
+
+const D = window.diagram;
+
+/* --------------------------------------------------------------------
+ * Flag registry — every former "knob" is now a flag.
+ * Booleans map cleanly onto the toolbar's on/off toggles; a single
+ * variant flag (animation-speed) demonstrates getVariant() + bootstrap
+ * variant payloads.
+ * ------------------------------------------------------------------ */
+const SPEED_FLAG = 'diagram.animation-speed';
+const SPEED = { slow: 2600, normal: 1700, fast: 950 };
+
+const FLAGS = {
+  focus: [
+    { flag: 'diagram.focus-client-api',   role: 'client-api',   label: 'Focus · Client API'   },
+    { flag: 'diagram.focus-frontend-api', role: 'frontend-api', label: 'Focus · Frontend API' },
+    { flag: 'diagram.focus-admin-api',    role: 'admin-api',    label: 'Focus · Admin API'    },
+    { flag: 'diagram.focus-user-input',   role: 'user-input',   label: 'Focus · User ↔ App'   },
+  ],
+  wires: [
+    { flag: 'diagram.walk-wires',  cls: 'walking', label: 'Walk wires (marching ants)' },
+    { flag: 'diagram.pulse-wires', cls: 'pulsing', label: 'Pulse wires' },
+  ],
+  packets: [
+    { flag: 'diagram.packets-client-api',   role: 'client-api',   label: 'Packet stream · Client API'   },
+    { flag: 'diagram.packets-frontend-api', role: 'frontend-api', label: 'Packet stream · Frontend API' },
+    { flag: 'diagram.packets-admin-api',    role: 'admin-api',    label: 'Packet stream · Admin API'    },
+    { flag: 'diagram.packets-user-input',   role: 'user-input',   label: 'Packet stream · User ↔ App'   },
+  ],
+  spotlight: [
+    { flag: 'diagram.spotlight-unleash-api',  id: 'unleash-api',  label: 'Spotlight · Unleash API' },
+    { flag: 'diagram.spotlight-unleash-edge', id: 'unleash-edge', label: 'Spotlight · Edge'        },
+    { flag: 'diagram.spotlight-admin-ui',     id: 'admin-ui',     label: 'Spotlight · Admin UI'    },
+    { flag: 'diagram.spotlight-backend-sdks', id: 'backend-sdks', label: 'Spotlight · Backend SDKs'},
+  ],
+};
+
+// One flag is on by default so the page is visibly flag-driven on first load.
+const DEFAULT_ON = new Set(['diagram.packets-client-api']);
+
+/* --------------------------------------------------------------------
+ * Bootstrap data — see
+ * https://docs.getunleash.io/sdks/javascript-browser#bootstrap
+ * Shape per toggle: { name, enabled, variant: { name, enabled, feature_enabled, payload? } }
+ * ------------------------------------------------------------------ */
+const boolToggle = (name) => {
+  const enabled = DEFAULT_ON.has(name);
+  return { name, enabled, variant: { name: 'disabled', enabled: false, feature_enabled: enabled } };
+};
+
+const BOOTSTRAP = [
+  ...FLAGS.focus, ...FLAGS.wires, ...FLAGS.packets, ...FLAGS.spotlight,
+].map((f) => boolToggle(f.flag));
+
+BOOTSTRAP.push({
+  name: SPEED_FLAG,
+  enabled: true,
+  variant: {
+    name: 'normal',
+    enabled: true,
+    feature_enabled: true,
+    payload: { type: 'string', value: 'normal' },
+  },
+});
+
+/* --------------------------------------------------------------------
+ * Client init. Bootstrap is applied synchronously in the constructor, so
+ * isEnabled()/getVariant() work immediately. We deliberately DO NOT call
+ * start() (its initial fetch is the only thing that would hit the network).
+ * The toolbar wraps the client and applies overrides locally.
+ * ------------------------------------------------------------------ */
+const client = initUnleashToolbar(
+  new UnleashClient({
+    url: 'http://localhost/unleash-unused',   // never requested (no start())
+    clientKey: 'bootstrap-only',
+    appName: 'unleash-architecture-diagram',
+    bootstrap: BOOTSTRAP,
+    bootstrapOverride: true,
+    disableRefresh: true,
+    disableMetrics: true,
+    refreshInterval: 0,
+  }),
+  {
+    position: 'bottom-left',   // hidden in the bottom-left corner
+    storageMode: 'local',      // overrides persist locally, no network
+    initiallyVisible: false,   // collapsed to a small launcher button
+  }
+);
+
+/* --------------------------------------------------------------------
+ * Reconcile flag state -> diagram. Looping packet streams keep live
+ * animation handles so they can be torn down when a flag flips off or
+ * the speed variant changes.
+ * ------------------------------------------------------------------ */
+const streams = new Map();   // role -> [{ packet, anim }]
+let activeDuration = null;
+
+function reconcilePackets(duration) {
+  // Speed changed: rebuild every stream so the new duration takes effect.
+  if (activeDuration !== null && activeDuration !== duration) {
+    for (const handles of streams.values()) {
+      handles.forEach(({ packet, anim }) => { anim.cancel(); packet.remove(); });
+    }
+    streams.clear();
+  }
+  activeDuration = duration;
+
+  FLAGS.packets.forEach(({ flag, role }) => {
+    const on = client.isEnabled(flag);
+    const has = streams.has(role);
+    if (on && !has) {
+      streams.set(role, D.spawnPackets(role, { duration, loop: true }));
+    } else if (!on && has) {
+      streams.get(role).forEach(({ packet, anim }) => { anim.cancel(); packet.remove(); });
+      streams.delete(role);
+    }
+  });
+}
+
+function currentSpeed() {
+  const v = client.getVariant(SPEED_FLAG);
+  const key = v && v.name && SPEED[v.name] ? v.name : 'normal';
+  return { key, duration: SPEED[key] };
+}
+
+function applyFlags() {
+  // Highlight flows (focus-* classes compose, so multiple may be active).
+  D.setFocusRoles(FLAGS.focus.filter((f) => client.isEnabled(f.flag)).map((f) => f.role));
+
+  // Wire animations.
+  FLAGS.wires.forEach(({ flag, cls }) => D.setWires(cls, client.isEnabled(flag)));
+
+  // Component spotlights.
+  FLAGS.spotlight.forEach(({ flag, id }) => D.setSpotlight(id, client.isEnabled(flag)));
+
+  // Packet streams, paced by the speed variant.
+  const { key, duration } = currentSpeed();
+  reconcilePackets(duration);
+
+  renderFlagList();
+  document.getElementById('speed-readout').innerHTML =
+    `Variant <code>${key}</code> → <strong>${duration}ms</strong> per packet.`;
+  window.setReadout('Flags applied from Unleash bootstrap + toolbar overrides (no network).');
+}
+
+/* --------------------------------------------------------------------
+ * Live legend — mirrors flag state. Read-only on purpose: the toolbar
+ * (bottom-left) is the single control surface.
+ * ------------------------------------------------------------------ */
+function renderFlagList() {
+  const groups = [
+    ['Highlight a flow', FLAGS.focus],
+    ['Animate wires', FLAGS.wires],
+    ['Packet streams', FLAGS.packets],
+    ['Spotlight a component', FLAGS.spotlight],
+  ];
+  document.getElementById('flag-list').innerHTML = groups.map(([title, items]) =>
+    `<div class="flag-section-title">${title}</div>` +
+    items.map(({ flag, label }) => {
+      const on = client.isEnabled(flag);
+      return `<div class="flag-row">` +
+               `<span class="flag-meta">` +
+                 `<span class="flag-label">${label}</span>` +
+                 `<span class="flag-name">${flag}</span>` +
+               `</span>` +
+               `<span class="flag-pill ${on ? 'on' : ''}">${on ? 'on' : 'off'}</span>` +
+             `</div>`;
+    }).join('')
+  ).join('');
+}
+
+// Re-render whenever the toolbar changes an override (it emits 'update').
+client.on && client.on('update', applyFlags);
+client.on && client.on('ready', applyFlags);
+
+// Apply the bootstrapped state on load (bootstrap is ready synchronously).
+applyFlags();
+
+// Expose for devtools poking.
+window.unleash = client;
+</script>
+
+</body>
+</html>

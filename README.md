@@ -79,7 +79,12 @@ diagram.walk-wires / diagram.pulse-wires                       // animate every 
 diagram.packets-{client-api,frontend-api,admin-api,user-input} // looping packet streams
 diagram.spotlight-{unleash-api,unleash-edge,admin-ui,backend-sdks}
 diagram.animation-speed   // variant flag — keys: slow | normal | fast
+top.theme-switcher        // release flag — light/dark switcher in the header
 ```
+
+`top.theme-switcher` shows a light/dark toggle in the page header. It follows
+the browser's `prefers-color-scheme` until the user picks a theme, which is then
+remembered in `localStorage`. With the flag off, the page stays light.
 
 The panel on the left is a read-only mirror of flag state — the toolbar is the
 single control surface.
